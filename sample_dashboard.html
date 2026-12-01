@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum Scanner</title>
+<style>
+:root{--bg:#f4f6f7;--card:#fff;--ink:#14202b;--muted:#5d6b77;--line:#dde3e8;--accent:#0e6b63;--accent-soft:#d8ece9;--warn:#a4650d;--bad:#b3392f;--ok:#0e6b63}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161c;--card:#16202a;--ink:#e6edf1;--muted:#93a3b0;--line:#26333f;--accent:#3fb8a8;--accent-soft:#16342f;--warn:#e0a24a;--bad:#e5766c;--ok:#3fb8a8}}
+:root[data-theme="dark"]{--bg:#0f161c;--card:#16202a;--ink:#e6edf1;--muted:#93a3b0;--line:#26333f;--accent:#3fb8a8;--accent-soft:#16342f;--warn:#e0a24a;--bad:#e5766c;--ok:#3fb8a8}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 20px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:0 0 18px}
+.stats b{font-size:22px;display:block;font-variant-numeric:tabular-nums}
+.stats span{color:var(--muted);font-size:13px}
+.bar{display:flex;gap:12px 18px;flex-wrap:wrap;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}
+.bar label.row{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
+input[type=number],input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:110px}
+input:focus-visible,button:focus-visible,th:focus-visible,tr.main:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.preset{font:inherit;color:var(--accent);background:var(--accent-soft);border:0;border-radius:6px;padding:7px 12px;cursor:pointer;margin-left:auto}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+th[aria-sort]{color:var(--ink)}
+td.n{font-variant-numeric:tabular-nums}
+tr.main{cursor:pointer}
+tr.main:hover{background:var(--bg)}
+.sym{font-weight:700}
+.score{display:flex;align-items:center;gap:8px;min-width:130px}
+.score i{display:block;height:8px;border-radius:4px;background:var(--accent)}
+.track{flex:1;background:var(--line);border-radius:4px;height:8px}
+.pill{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pill.no{background:transparent;color:var(--muted);font-weight:400}
+.flag{color:var(--warn);font-weight:600}
+tr.detail td{white-space:normal;background:var(--bg);padding:12px 16px 16px}
+.detail ul{margin:4px 0 0;padding-left:18px}
+.detail .w li{color:var(--warn)}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.muted{color:var(--muted)}
+td.vc{white-space:normal;min-width:230px;max-width:300px;font-size:13px}
+.v-good{color:var(--ok)}.v-ok{color:var(--accent)}.v-warn{color:var(--warn)}.v-bad{color:var(--muted)}
+.vline{margin:0 0 10px;font-size:16px}
+.detail h4{margin:12px 0 0;font-size:14px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:0 0 14px}
+.cat{font:inherit;color:var(--ink);text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.cat:hover{border-color:var(--accent)}
+.cat.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cn{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.ct{font-weight:600;font-size:14px}
+.cf{font-size:12px;color:var(--muted)}
+.catinfo{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px}
+.catinfo p{margin:4px 0 0}
+.note{color:var(--muted);font-size:13px;margin-top:16px;max-width:75ch}
+@media (max-width:600px){h1{font-size:22px}.preset{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Momentum scanner</h1>
+  <p class="sub" id="sub"></p>
+  <div class="stats">
+    <div><b id="s-total">0</b><span>stocks scanned</span></div>
+    <div><b id="s-alert">0</b><span>score 70 or higher</span></div>
+    <div><b id="s-bo">0</b><span>new 52-week highs</span></div>
+    <div><b id="s-good">0</b><span>strong on both</span></div>
+    <div><b id="s-shown">0</b><span>matching your filters</span></div>
+  </div>
+  <div class="cats" id="cats"></div>
+  <div class="catinfo" id="catinfo" hidden></div>
+  <div class="bar">
+    <label>Search symbol<input type="search" id="q" placeholder="e.g. GAIL"></label>
+    <label>Min score<input type="number" id="minScore" value="0" min="0" max="100"></label>
+    <label>Min volume (x avg)<input type="number" id="minVol" value="0" min="0" step="0.1"></label>
+    <label>Min fundamentals<input type="number" id="minFund" value="0" min="0" max="100"></label>
+    <label class="row"><input type="checkbox" id="bo"> Breakouts only</label>
+    <label class="row"><input type="checkbox" id="cool"> RSI 75 or below</label>
+    <button class="preset" id="preset" type="button">Apply my shortlist rule</button>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <p class="note">Click a category card to see only those stocks. Click a row to see why it scored. Volume is today&rsquo;s volume divided by the 20-day average. RS 3m is the stock&rsquo;s 3-month return minus Nifty&rsquo;s. Fundamentals come from Yahoo Finance, which has gaps for Indian stocks (no ROCE or promoter pledging), so confirm on Screener.in. This is a research aid, not a recommendation.</p>
+</div>
+<script>
+const DATA = {"date": "04 Nov 2026", "rows": [{"symbol": "LEVERED", "close": 1039.69, "score": 100.0, "vol_ratio": 8.74, "rel_strength_3m": 0.251, "rsi14": 69.3, "breakout": true, "why": ["Closed at a new 52-week high (1039.69 > prior high 1039.51)", "Volume 8.7x its 20-day average", "Beat Nifty by 25.1% over ~3 months", "Trend aligned: price > 50-DMA > 200-DMA", "RSI 69: strong but not overheated"], "warnings": [], "fund": {"score": 19.6, "coverage": 1.0, "grade": "Weak", "good": ["P/E ratio: 30"], "concerns": ["Profit growth over several years: 2%", "Latest revenue growth (YoY): 3%", "Latest profit growth (YoY): -5%", "Return on equity: 7%", "Operating margin: 8%", "Debt to equity: 1.90", "Operating cash flow vs profit: 0.20x"], "info": ["Sector: Utilities", "Market cap: \u20b92,000 Cr"], "pe": 30.0}, "verdict": "Momentum without business quality: speculative", "tone": "bad", "combined": 59.8, "category": "short_only"}, {"symbol": "BANKCO", "close": 1160.68, "score": 92.0, "vol_ratio": 5.38, "rel_strength_3m": 0.267, "rsi14": 75.1, "breakout": true, "why": ["Closed at a new 52-week high (1160.68 > prior high 1139.15)", "Volume 5.4x its 20-day average", "Beat Nifty by 26.7% over ~3 months", "Trend aligned: price > 50-DMA > 200-DMA"], "warnings": [], "fund": {"score": 94.2, "coverage": 1.0, "grade": "Solid", "good": ["Revenue growth over several years: 15%", "Profit growth over several years: 18%", "Latest revenue growth (YoY): 12%", "Latest profit growth (YoY): 16%", "Return on equity: 17%", "P/E ratio: 18"], "concerns": [], "info": ["Sector: Financial Services", "Market cap: \u20b99,000 Cr", "Bank/NBFC: debt, margin and cash-flow checks skipped"], "pe": 18.0}, "verdict": "Strong setup: momentum and solid fundamentals", "tone": "good", "combined": 93.1, "category": "medium_long"}, {"symbol": "BROKEN", "close": 995.36, "score": 87.1, "vol_ratio": 5.58, "rel_strength_3m": 0.151, "rsi14": 77.3, "breakout": true, "why": ["Closed at a new 52-week high (995.36 > prior high 967.02)", "Volume 5.6x its 20-day average", "Beat Nifty by 15.1% over ~3 months", "Trend aligned: price > 50-DMA > 200-DMA"], "warnings": [], "fund": null, "verdict": "Strong momentum, but fundamentals unavailable: check Screener.in before acting", "tone": "warn", "combined": null, "category": "unknown"}, {"symbol": "WEAKCO", "close": 764.39, "score": 85.5, "vol_ratio": 4.94, "rel_strength_3m": 0.135, "rsi14": 80.0, "breakout": true, "why": ["Closed at a new 52-week high (764.39 > prior high 739.38)", "Volume 4.9x its 20-day average", "Beat Nifty by 13.5% over ~3 months", "Trend aligned: price > 50-DMA > 200-DMA"], "warnings": ["RSI 80: overextended, high pullback risk"], "fund": {"score": 1.7, "coverage": 0.75, "grade": "Weak", "good": [], "concerns": ["Revenue growth over several years: -2%", "Latest revenue growth (YoY): -5%", "Latest profit growth (YoY): -40%", "Return on equity: 2%", "Operating margin: 3%", "Debt to equity: 1.40", "Company is loss-making (no positive P/E)"], "info": ["Sector: Materials", "Market cap: \u20b91,000 Cr"], "pe": -1.0}, "verdict": "Momentum without business quality: speculative", "tone": "bad", "combined": 43.6, "category": "short_only"}, {"symbol": "AVGCO", "close": 735.2, "score": 84.1, "vol_ratio": 5.44, "rel_strength_3m": 0.121, "rsi14": 77.4, "breakout": true, "why": ["Closed at a new 52-week high (735.20 > prior high 712.40)", "Volume 5.4x its 20-day average", "Beat Nifty by 12.1% over ~3 months", "Trend aligned: price > 50-DMA > 200-DMA"], "warnings": [], "fund": {"score": 58.8, "coverage": 1.0, "grade": "Average", "good": ["Debt to equity: 0.60", "P/E ratio: 35"], "concerns": [], "info": ["Sector: Materials", "Market cap: \u20b93,000 Cr"], "pe": 35.0}, "verdict": "Momentum with average fundamentals: smaller size, shorter hold", "tone": "warn", "combined": 71.4, "category": "short_medium"}, {"symbol": "PRICEY", "close": 616.16, "score": 80.0, "vol_ratio": 8.11, "rel_strength_3m": -0.063, "rsi14": 61.3, "breakout": true, "why": ["Closed at a new 52-week high (616.16 > prior high 616.09)", "Volume 8.1x its 20-day average", "Trend aligned: price > 50-DMA > 200-DMA", "RSI 61: strong but not overheated"], "warnings": [], "fund": {"score": 85.0, "coverage": 1.0, "grade": "Solid", "good": ["Revenue growth over several years: 20%", "Profit growth over several years: 28%", "Latest revenue growth (YoY): 18%", "Latest profit growth (YoY): 30%", "Return on equity: 22%", "Operating margin: 25%", "Debt to equity: 0.05", "Operating cash flow vs profit: 0.90x"], "concerns": ["P/E ratio: 95"], "info": ["Sector: Consumer", "Market cap: \u20b98,000 Cr", "Insider/promoter holding: 50% (Yahoo estimate, pledging not available)"], "pe": 95.0}, "verdict": "Good business, but stretched or expensive: wait for a pullback", "tone": "warn", "combined": 82.5, "category": "good_bad_timing"}, {"symbol": "QUIET", "close": 756.82, "score": 54.9, "vol_ratio": 1.2, "rel_strength_3m": 0.029, "rsi14": 66.3, "breakout": false, "why": ["Within 5% of 52-week high (-0.4%)", "Trend aligned: price > 50-DMA > 200-DMA", "RSI 66: strong but not overheated"], "warnings": [], "fund": {"score": 99.4, "coverage": 1.0, "grade": "Solid", "good": ["Revenue growth over several years: 20%", "Profit growth over several years: 25%", "Latest revenue growth (YoY): 15%", "Latest profit growth (YoY): 20%", "Return on equity: 25%", "Operating margin: 20%", "Debt to equity: 0.10", "Operating cash flow vs profit: 1.00x", "P/E ratio: 22"], "concerns": [], "info": ["Sector: Healthcare", "Market cap: \u20b94,000 Cr", "Insider/promoter holding: 50% (Yahoo estimate, pledging not available)"], "pe": 22.0}, "verdict": "Quality business, momentum not confirmed: watchlist", "tone": "ok", "combined": 77.2, "category": "long_term"}, {"symbol": "SPARSE", "close": 651.29, "score": 51.3, "vol_ratio": 5.19, "rel_strength_3m": 0.043, "rsi14": 52.3, "breakout": false, "why": ["Volume 5.2x its 20-day average", "Trend aligned: price > 50-DMA > 200-DMA"], "warnings": [], "fund": null, "verdict": "Skip for now", "tone": "bad", "combined": null, "category": "skip"}, {"symbol": "GOODCO", "close": 799.91, "score": 31.6, "vol_ratio": 7.22, "rel_strength_3m": 0.066, "rsi14": 48.0, "breakout": false, "why": ["Volume 7.2x its 20-day average", "Beat Nifty by 6.6% over ~3 months"], "warnings": [], "fund": null, "verdict": null, "tone": null, "combined": null, "category": null}, {"symbol": "DULL", "close": 211.33, "score": 30.9, "vol_ratio": 1.07, "rel_strength_3m": -0.089, "rsi14": 54.9, "breakout": false, "why": ["Trend aligned: price > 50-DMA > 200-DMA"], "warnings": [], "fund": null, "verdict": null, "tone": null, "combined": null, "category": null}], "categories": [{"id": "medium_long", "title": "Strong setup", "tone": "good", "fit": "Medium term (1-6 months), possible long-term hold", "todo": "Best case. Buy with a stop-loss set first, and keep holding while the trend lasts."}, {"id": "good_bad_timing", "title": "Good business, wait", "tone": "warn", "fit": "Good business, bad timing right now", "todo": "Don't buy today. Wait for a pullback, then re-check the scanner."}, {"id": "long_term", "title": "Long-term watchlist", "tone": "ok", "fit": "Long term (1 year or more)", "todo": "Buy in 2-3 parts over weeks, or wait for a dip. Confirm ROCE and promoter pledging on Screener.in first."}, {"id": "short_medium", "title": "Short to medium term", "tone": "warn", "fit": "1-3 months", "todo": "Use a smaller position. Sell if it closes below its 50-day average or hits your stop-loss."}, {"id": "short_only", "title": "Short term only, risky", "tone": "bad", "fit": "Days to a few weeks, never long term", "todo": "Skip it, or take a very small position with a tight stop-loss. Don't hold it long term."}, {"id": "unknown", "title": "Check fundamentals", "tone": "warn", "fit": "Strong momentum, company quality unknown", "todo": "Yahoo had too little data. Check growth, debt, ROCE and promoter pledging on Screener.in before deciding."}, {"id": "skip", "title": "Skip for now", "tone": "bad", "fit": "Neither momentum nor business quality stands out", "todo": "Ignore these for now. They'll reappear if momentum or fundamentals improve."}]};
+const COLS = [
+  {k:'symbol',t:'Symbol'},{k:'score',t:'Momentum'},{k:'fscore',t:'Fundamentals'},{k:'close',t:'Close (₹)'},
+  {k:'vol_ratio',t:'Volume (x)'},{k:'rel_strength_3m',t:'RS 3m'},
+  {k:'rsi14',t:'RSI'},{k:'breakout',t:'52-week high'},{k:'warnings',t:'Cautions'},{k:'verdict',t:'Verdict'}
+];
+let sortKey='score', sortDir=-1, openSym=null, catSel='all';
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val=(r,k)=>k==='warnings'?r.warnings.length:k==='breakout'?(r.breakout?1:0):k==='fscore'?(r.fund?r.fund.score:-1):k==='verdict'?(r.verdict||''):r[k];
+
+$('sub').textContent='Scan of '+DATA.date+' close';
+$('s-total').textContent=DATA.rows.length;
+$('s-alert').textContent=DATA.rows.filter(r=>r.score>=70).length;
+$('s-bo').textContent=DATA.rows.filter(r=>r.breakout).length;
+$('s-good').textContent=DATA.rows.filter(r=>r.tone==='good').length;
+
+function head(){
+  $('head').innerHTML=COLS.map(c=>{
+    const s=c.k===sortKey?' aria-sort="'+(sortDir<0?'descending':'ascending')+'"':'';
+    const arrow=c.k===sortKey?(sortDir<0?' ↓':' ↑'):'';
+    return '<th tabindex="0" data-k="'+c.k+'"'+s+'>'+c.t+arrow+'</th>';
+  }).join('');
+  document.querySelectorAll('th').forEach(th=>{
+    const go=()=>{const k=th.dataset.k;if(k===sortKey)sortDir*=-1;else{sortKey=k;sortDir=k==='symbol'?1:-1}render()};
+    th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+  });
+}
+function renderCats(){
+  const counts={};DATA.rows.forEach(r=>{if(r.category)counts[r.category]=(counts[r.category]||0)+1});
+  const btn=(id,n,title,fit,tone)=>'<button type="button" class="cat'+(catSel===id?' on':'')+'" data-c="'+id+'" aria-pressed="'+(catSel===id)+'"><span class="cn'+(tone?' v-'+tone:'')+'">'+n+'</span><span class="ct">'+esc(title)+'</span><span class="cf">'+esc(fit)+'</span></button>';
+  $('cats').innerHTML=btn('all',DATA.rows.length,'All stocks','Everything scanned','')+DATA.categories.map(c=>btn(c.id,counts[c.id]||0,c.title,c.fit,c.tone)).join('');
+  document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{catSel=b.dataset.c;openSym=null;render();const nb=document.querySelector('.cat[data-c="'+catSel+'"]');if(nb)nb.focus()});
+  const c=DATA.categories.find(x=>x.id===catSel),info=$('catinfo');
+  if(c){info.hidden=false;info.innerHTML='<strong>'+esc(c.title)+'</strong><p><b>Fits:</b> '+esc(c.fit)+'</p><p><b>What to do:</b> '+esc(c.todo)+'</p>'}else{info.hidden=true}
+}
+function render(){
+  renderCats();
+  const q=$('q').value.trim().toUpperCase();
+  const minScore=+$('minScore').value||0, minVol=+$('minVol').value||0, minFund=+$('minFund').value||0;
+  const bo=$('bo').checked, cool=$('cool').checked;
+  const rows=DATA.rows.filter(r=>r.score>=minScore&&r.vol_ratio>=minVol&&(!bo||r.breakout)&&(!cool||r.rsi14<=75)&&(!minFund||(r.fund&&r.fund.score>=minFund))&&(catSel==='all'||r.category===catSel)&&(!q||r.symbol.includes(q)));
+  rows.sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return (x>y?1:x<y?-1:0)*sortDir});
+  $('s-shown').textContent=rows.length;
+  head();
+  if(!rows.length){$('body').innerHTML='<tr><td colspan="10" class="empty">No stocks match. Try another category or lower the minimum score, volume or fundamentals.</td></tr>';return}
+  $('body').innerHTML=rows.map(r=>{
+    const rs=r.rel_strength_3m;
+    let h='<tr class="main" tabindex="0" data-s="'+esc(r.symbol)+'">'+
+      '<td class="sym">'+esc(r.symbol)+'</td>'+
+      '<td><div class="score"><span class="n">'+r.score.toFixed(1)+'</span><span class="track"><i style="width:'+Math.max(2,r.score)+'%"></i></span></div></td>'+
+      '<td>'+(r.fund?'<span class="n">'+r.fund.score.toFixed(0)+'</span> <span class="muted">'+esc(r.fund.grade)+'</span>':'<span class="muted">n/a</span>')+'</td>'+
+      '<td class="n">'+r.close.toLocaleString('en-IN')+'</td>'+
+      '<td class="n">'+r.vol_ratio.toFixed(2)+'</td>'+
+      '<td class="n '+(rs>=0?'up':'down')+'">'+(rs*100).toFixed(1)+'%</td>'+
+      '<td class="n">'+r.rsi14.toFixed(0)+'</td>'+
+      '<td>'+(r.breakout?'<span class="pill">New high</span>':'<span class="pill no">No</span>')+'</td>'+
+      '<td>'+(r.warnings.length?'<span class="flag">'+r.warnings.length+' to check</span>':'None')+'</td>'+
+      '<td class="vc '+(r.tone?'v-'+r.tone:'')+'">'+(r.verdict?esc(r.verdict):'<span class="muted">Not checked</span>')+'</td></tr>';
+    if(openSym===r.symbol){
+      const f=r.fund, li=a=>a.map(w=>'<li>'+esc(w)+'</li>').join('');
+      h+='<tr class="detail"><td colspan="10">';
+      if(r.verdict)h+='<p class="vline v-'+r.tone+'"><strong>'+esc(r.verdict)+'</strong></p>';
+      h+='<h4>Momentum '+r.score.toFixed(1)+'/100</h4><ul>'+(r.why.length?li(r.why):'<li>No strong signals.</li>')+'</ul>';
+      if(r.warnings.length)h+='<h4 class="flag">Check before acting</h4><ul class="w">'+li(r.warnings)+'</ul>';
+      if(f){
+        h+='<h4>Fundamentals '+f.score.toFixed(0)+'/100, '+esc(f.grade)+' (data covers '+Math.round(f.coverage*100)+'% of checks)</h4>';
+        if(f.good.length)h+='<ul>'+li(f.good)+'</ul>';
+        if(f.concerns.length)h+='<h4 class="flag">Weak points</h4><ul class="w">'+li(f.concerns)+'</ul>';
+        if(f.info.length)h+='<p class="muted">'+f.info.map(esc).join('. ')+'</p>';
+      }else if(r.verdict){h+='<p class="muted">Fundamentals could not be scored from the available data. Check Screener.in manually.</p>';}
+      h+='</td></tr>';
+    }
+    return h;
+  }).join('');
+  document.querySelectorAll('tr.main').forEach(tr=>{
+    const t=()=>{openSym=openSym===tr.dataset.s?null:tr.dataset.s;render()};
+    tr.onclick=t;tr.onkeydown=e=>{if(e.key==='Enter'){t()}};
+  });
+}
+['q','minScore','minVol','minFund','bo','cool'].forEach(id=>$(id).addEventListener('input',render));
+$('preset').onclick=()=>{$('bo').checked=true;$('cool').checked=true;$('minVol').value=1.5;$('minScore').value=70;$('minFund').value=60;render()};
+render();
+</script>
+</body>
+</html>
